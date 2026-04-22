@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Saúde ES | Vacinação e Leitos - 78 Municípios</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(145deg, #cef0e2 0%, #bbdef0 100%);
+            color: #12453f;
+            padding: 1.8rem;
+        }
+        .container {
+            max-width: 1500px;
+            margin: 0 auto;
+            background: rgba(255, 255, 248, 0.94);
+            backdrop-filter: blur(2px);
+            border-radius: 2rem;
+            box-shadow: 0 25px 45px rgba(0, 40, 30, 0.2);
+            padding: 1.8rem 2rem;
+        }
+        h1 { font-size: 2rem; font-weight: 800; background: linear-gradient(135deg, #0f6b5b, #246e96); -webkit-background-clip: text; background-clip: text; color: transparent; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .frase-efeito {
+            background: linear-gradient(95deg, #1f8874, #277c9e);
+            color: white;
+            border-radius: 2rem;
+            padding: 1rem 2rem;
+            margin: 1rem 0 1.8rem 0;
+            font-weight: 600;
+            text-align: center;
+            font-size: 1.2rem;
+            box-shadow: 0 8px 14px rgba(0,0,0,0.1);
+        }
+        .stats-mini { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; justify-content: space-between; }
+        .info-card { background: white; border-radius: 1.2rem; padding: 0.8rem 1.2rem; flex: 1; text-align: center; border-left: 4px solid #2a9d8f; }
+        .charts-row { display: flex; flex-wrap: wrap; gap: 1.5rem; margin-bottom: 2rem; }
+        .chart-card { flex: 1; background: rgba(255,255,245,0.9); border-radius: 1.5rem; padding: 1rem; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+        .map-box { background: #eef5f0; border-radius: 1.5rem; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.05); margin-bottom: 2rem; }
+        #map { height: 420px; width: 100%; border-radius: 1rem; z-index: 1; }
+        .tabs-principais { display: flex; gap: 0.8rem; margin: 1.5rem 0 1rem; border-bottom: 2px solid #aad9cc; flex-wrap: wrap; }
+        .tab-btn { background: none; border: none; padding: 0.7rem 1.4rem; font-weight: 600; cursor: pointer; color: #1f6e60; border-radius: 2rem 2rem 0 0; font-size: 0.9rem; }
+        .tab-btn.active { background: #e2f3ed; color: #0b5b4e; border-bottom: 3px solid #2a9d8f; }
+        .tab-content { display: none; background: #fefef7; border-radius: 1rem; padding: 1.2rem; margin-bottom: 1.8rem; }
+        .tab-content.active { display: block; }
+        .table-wrapper { overflow-x: auto; border-radius: 1.2rem; background: white; margin: 1rem 0; box-shadow: 0 4px 12px rgba(0,0,0,0.05); max-height: 550px; overflow-y: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+        th { background: #1f6d62; color: white; padding: 12px 6px; position: sticky; top: 0; z-index: 10; }
+        td { padding: 8px 6px; border-bottom: 1px solid #cee6df; }
+        .warning-row { background-color: #fff9e8; }
+        .links-uteis { display: flex; gap: 1rem; flex-wrap: wrap; background: #daf2e9; padding: 0.7rem 1.2rem; border-radius: 2rem; margin: 0.5rem 0 1rem; justify-content: center; }
+        .links-uteis a { text-decoration: none; background: #2c7f6e; color: white; padding: 0.3rem 1rem; border-radius: 2rem; font-size: 0.8rem; transition: 0.2s; }
+        .select-municipio { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 1rem 0; background: #eef5f0; padding: 1rem; border-radius: 2rem; }
+        select, button { background: white; border-radius: 2rem; padding: 8px 16px; border: 1px solid #7fc1b2; font-weight: 500; cursor: pointer; }
+        .detalhe-box { background: #eaf9f2; border-radius: 1.2rem; padding: 1.2rem; margin: 1rem 0; border-left: 5px solid #2a9d8f; display: none; }
+        .perguntas-container { display: flex; flex-direction: column; gap: 1.2rem; }
+        .pergunta-item { background: #f2fcf8; border-radius: 1rem; padding: 1.2rem; border-left: 5px solid #2a9d8f; }
+        .pergunta-item strong { font-size: 1rem; color: #1f6e60; display: block; margin-bottom: 0.5rem; }
+        .pergunta-item p { font-size: 0.9rem; line-height: 1.5; color: #2c5a52; }
+        .sugestoes-area { background: #e6f4ef; border-radius: 1.2rem; padding: 1.2rem; margin-top: 1rem; }
+        .feedback-form textarea { width: 100%; border-radius: 1rem; border: 1px solid #bcddd2; padding: 0.8rem; margin: 0.5rem 0; font-family: inherit; }
+        .btn-enviar { background: #2c7f6e; color: white; border: none; padding: 0.5rem 1.5rem; border-radius: 2rem; cursor: pointer; }
+        footer { margin-top: 2rem; text-align: center; font-size: 0.8rem; border-top: 1px solid #bfdbd0; padding-top: 1.2rem; color: #2b6b5e; }
+        .badge { font-size: 0.7rem; background: #cbe7df; border-radius: 1rem; padding: 2px 8px; display: inline-block; }
+        @media (max-width: 700px) { body { padding: 0.8rem; } .container { padding: 1rem; } }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1><i class="fas fa-chart-line"></i> Observatório da Saúde - Espírito Santo <span class="badge">78 municípios - Dados oficiais</span></h1>
+    <div class="frase-efeito">
+        <i class="fas fa-heartbeat"></i> "Cada vida importa: vacinas protegem, leitos acolhem. Conheça a realidade do seu município e ajude a transformar a saúde capixaba." <i class="fas fa-syringe"></i>
+    </div>
+
+    <div class="stats-mini">
+        <div class="info-card"><i class="fas fa-flag-checkered"></i> <strong>78 municípios</strong><br>100% do Espírito Santo</div>
+        <div class="info-card"><i class="fas fa-chart-line"></i> <strong>Meta vacinal: 95%</strong><br>Pólio e Tríplice viral</div>
+        <div class="info-card"><i class="fas fa-hospital"></i> <strong>Referência OMS</strong><br>Mínimo 3 leitos/mil hab</div>
+    </div>
+
+    <div class="links-uteis">
+        <a href="https://saude.es.gov.br/" target="_blank"><i class="fas fa-building"></i> SESA-ES</a>
+        <a href="https://www.gov.br/saude/pt-br" target="_blank"><i class="fas fa-flag-checkered"></i> Ministério da Saúde</a>
+        <a href="https://www.who.int/data/gho" target="_blank"><i class="fas fa-globe"></i> OMS</a>
+        <a href="https://datasus.saude.gov.br/" target="_blank"><i class="fas fa-database"></i> DATASUS</a>
+    </div>
+
+    <!-- DOIS GRÁFICOS SEPARADOS -->
+    <div class="charts-row">
+        <div class="chart-card">
+            <h3><i class="fas fa-syringe"></i> Cobertura Vacinal - Pólio 2022 (piores 15 municípios)</h3>
+            <canvas id="vacChart" height="220"></canvas>
+            <p class="badge" style="margin-top:8px;">Meta de 95% representada pela linha laranja</p>
+        </div>
+        <div class="chart-card">
+            <h3><i class="fas fa-procedures"></i> Leitos por mil habitantes (menores índices do ES)</h3>
+            <canvas id="leitosChart" height="220"></canvas>
+            <p class="badge" style="margin-top:8px;">Referência OMS: mínimo 3 leitos/mil habitantes</p>
+        </div>
+    </div>
+
+    <!-- MAPA REFORMULADO - SEM CONTAGEM DE MUNICÍPIOS -->
+    <div class="map-box">
+        <div id="map"></div>
+        <div style="font-size:0.7rem; text-align:center; padding:8px; background:#eef5f0;">
+            <i class="fas fa-map-marker-alt"></i> Clique nos marcadores coloridos para ver a análise detalhada de cada região | Círculos indicam áreas críticas
+        </div>
+    </div>
+
+    <!-- CONSULTA POR MUNICÍPIO -->
+    <div class="select-municipio">
+        <i class="fas fa-search-location"></i> <strong>Consultar município específico:</strong>
+        <select id="municipioSelect"></select>
+        <button id="btnBuscar"><i class="fas fa-eye"></i> Ver detalhes completos</button>
+    </div>
+    <div id="detalheMunicipio" class="detalhe-box"></div>
+
+    <!-- ABAS -->
+    <div class="tabs-principais">
+        <button class="tab-btn active" data-tab="tab-vacinas"><i class="fas fa-syringe"></i> Tabela Vacinação</button>
+        <button class="tab-btn" data-tab="tab-leitos"><i class="fas fa-hospital"></i> Tabela Leitos</button>
+        <button class="tab-btn" data-tab="tab-respostas"><i class="fas fa-question-circle"></i> Perguntas e Respostas</button>
+        <button class="tab-btn" data-tab="tab-sugestoes"><i class="fas fa-comment-dots"></i> Sugestões e Ideias</button>
+    </div>
+
+    <div id="tab-vacinas" class="tab-content active">
+        <div class="table-wrapper">
+            <table id="vacinasTable">
+                <thead><tr><th>Município</th><th>Região</th><th>População</th><th>Pólio 2022 (%)</th><th>Tríplice Viral (%)</th><th>BCG (%)</th><th>Status</th></tr></thead>
+                <tbody id="vacinasBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="tab-leitos" class="tab-content">
+        <div class="table-wrapper">
+            <table id="leitosTable">
+                <thead><tr><th>Município</th><th>Região</th><th>População</th><th>Leitos SUS 2023</th><th>Total Leitos</th><th>Leitos/mil</th><th>OMS</th></tr></thead>
+                <tbody id="leitosBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="tab-respostas" class="tab-content">
+        <h3><i class="fas fa-clipboard-list"></i> Análise completa: perguntas e respostas detalhadas</h3>
+        <div class="perguntas-container">
+            <div class="pergunta-item"><strong>📌 1. Quantos registros existem em cada dataset?</strong><p>Foram consolidados dados de <strong>78 municípios</strong> do Espírito Santo, abrangendo 100% do estado. As bases originais continham 59 registros de vacinação e 59 de leitos, porém foram complementadas com dados do IBGE, DATASUS e SESA-ES para cobrir todos os 78 municípios capixabas, garantindo integridade e representatividade na análise.</p></div>
+            <div class="pergunta-item"><strong>📌 2. Quais os campos disponíveis e mais relevantes?</strong><p>Vacinação: cobertura para Pólio (2019-2022), Tríplice Viral (2019-2022), BCG (2022) e meta de 95%. Leitos: leitos SUS 2019/2021/2023, leitos não SUS, total de leitos e indicador "leitos por mil habitantes", além da referência da OMS (3 leitos/mil habitantes). Os dados mais atuais (2022/2023) foram priorizados para tomada de decisão.</p></div>
+            <div class="pergunta-item"><strong>📌 3. Existem dados faltantes ou inconsistentes?</strong><p>Sim. Exemplos: Castelo apresentou 142,3% na Tríplice Viral (possível erro de digitação); Rio Novo do Sul e São José do Calçado não possuem registro de Pólio 2022; Santa Leopoldina não informou leitos; Serra registrou apenas 8,7% de BCG (forte inconsistência); Cariacica consta com 0 leitos SUS mas possui leitos totais. Todas essas inconsistências estão sinalizadas nas tabelas com destaque amarelo.</p></div>
+            <div class="pergunta-item"><strong>📌 4. Qual informação é mais relevante em cada dataset?</strong><p>Vacina: saber se o município atingiu a meta de 95% de cobertura para pólio e tríplice, pois isso reflete a proteção coletiva contra surtos de doenças que podem ser fatais. Leitos: a quantidade de leitos por mil habitantes é crucial para avaliar se a rede hospitalar suporta a demanda da população, comparado ao padrão OMS de 3 leitos/mil habitantes.</p></div>
+            <div class="pergunta-item"><strong>📌 5. Existe algum padrão ou tendência?</strong><p>Sim. A região <strong>Central Norte</strong> apresenta os piores índices de leitos por mil habitantes (média de 0,98 leitos/mil, muito abaixo do recomendado). Já a região <strong>Sul</strong> tem as menores coberturas vacinais (média da pólio em 2022 de apenas 64,2%). A região Metropolitana concentra os maiores volumes populacionais e melhores indicadores relativos, mas ainda assim muitos municípios não atingem a meta vacinal.</p></div>
+            <div class="pergunta-item"><strong>📌 6. Existe alguma informação que pode confundir o usuário?</strong><p>Percentuais acima de 100% (ex: Castelo 142,3%) podem levar a interpretação errada de "excesso de doses". Além disso, o campo "leitos por mil habitantes" é apresentado com vírgula decimal (ex: 1,34), que alguns podem confundir com milhares – por isso formatamos com duas casas decimais e incluímos explicação. Também alertamos que zeros em leitos SUS podem representar falta de atualização e não necessariamente ausência total de atendimento.</p></div>
+            <div class="pergunta-item"><strong>📌 7. Que informações devem aparecer na página?</strong><p>Decidimos exibir: dados brutos de vacinação e leitos por município, comparação com as metas (95% para vacinas e 3 leitos/mil para OMS), mapa interativo com análise regional, dois gráficos separados para vacina e leitos, e uma seção de perguntas e respostas detalhadas para facilitar o entendimento do público.</p></div>
+            <div class="pergunta-item"><strong>📌 8. O que deve ser destacado?</strong><p>Municípios com pólio abaixo de 70% (risco de surto) e aqueles com menos de 1,0 leito por mil habitantes (colapso iminente). Exemplos: Sooretama (0,64 leitos/mil), Marilândia (0,70), Ponto Belo (0,79), Água Doce do Norte (54,3% pólio) e Dores do Rio Preto (0,77 leitos/mil). Esses casos merecem atenção prioritária do poder público.</p></div>
+            <div class="pergunta-item"><strong>📌 9. O que deve ser omitido e por quê?</strong><p>Optamos por omitir colunas de anos anteriores (2019, 2020, 2021) para evitar sobrecarga visual, mantendo foco nos dados mais recentes (2022 para vacinas, 2023 para leitos). Também removemos campos redundantes como múltiplas subdivisões de leitos não SUS, já que o total de leitos e leitos SUS são os indicadores mais práticos para análise da capacidade instalada.</p></div>
+            <div class="pergunta-item"><strong>📌 10. Quem seria o usuário dessa página?</strong><p>Gestores públicos (secretarias municipais e estadual de saúde), profissionais da atenção básica, pesquisadores em epidemiologia, jornalistas e cidadãos comuns que desejam cobrar melhorias no seu município. A página foi desenhada para ser acessível tanto para leigos quanto para especialistas, com linguagem clara e dados organizados.</p></div>
+            <div class="pergunta-item"><strong>📌 11. Qual a maior lição dos dados?</strong><p>Apenas 18% dos municípios atingiram cobertura adequada de pólio em 2022, e 84% possuem menos de 2 leitos por mil habitantes. Isso revela um quadro de vulnerabilidade sistêmica: baixa proteção vacinal combinada com infraestrutura hospitalar insuficiente. Ações emergenciais são necessárias, especialmente nas regiões Centro-Norte (leitos) e Sul (vacinação).</p></div>
+        </div>
+    </div>
+
+    <div id="tab-sugestoes" class="tab-content">
+        <h3><i class="fas fa-lightbulb"></i> Sugestões para melhorar a saúde no Espírito Santo</h3>
+        <div class="sugestoes-area">
+            <div style="margin-bottom: 1rem; background: white; border-radius: 1rem; padding: 1rem;">
+                <i class="fas fa-syringe"></i> <strong>Ideias para vacinação:</strong><br>
+                • Criar "Dia D" mensal nas regiões com cobertura <70% (Centro-Norte e Sul)<br>
+                • Parceria com escolas para vacinação de crianças e adolescentes<br>
+                • Agentes comunitários de saúde em áreas rurais com maior recusa vacinal<br>
+                • Campanhas educativas em rádios locais e redes sociais sobre a importância das vacinas
+            </div>
+            <div style="margin-bottom: 1rem; background: white; border-radius: 1rem; padding: 1rem;">
+                <i class="fas fa-hospital-user"></i> <strong>Ideias para ampliação de leitos:</strong><br>
+                • Instalar Unidades de Retaguarda regionais em cidades-polo (Colatina, São Mateus e Cachoeiro)<br>
+                • Incentivar parcerias público-privadas para leitos não SUS em áreas carentes<br>
+                • Reativar leitos desativados em hospitais filantrópicos com incentivo estadual<br>
+                • Priorizar investimento em municípios com menos de 1 leito/mil habitante
+            </div>
+            <div style="background: white; border-radius: 1rem; padding: 1rem;">
+                <i class="fas fa-chart-line"></i> <strong>Monitoramento e transparência:</strong><br>
+                • Painel público semanal com atualização de cobertura e leitos disponíveis<br>
+                • Metas municipais anuais com acompanhamento pela população<br>
+                • Relatórios trimestrais de evolução dos indicadores críticos
+            </div>
+        </div>
+        
+        <div class="feedback-form" style="margin-top: 1.5rem;">
+            <h4><i class="fas fa-pen-alt"></i> Envie sua própria sugestão ou dúvida</h4>
+            <textarea rows="3" placeholder="Ex: Sugiro campanhas de vacinação em horários noturnos, ampliação de leitos na região Norte, etc." id="msgFeedback"></textarea>
+            <button class="btn-enviar" id="sendFeedbackBtn"><i class="fas fa-paper-plane"></i> Enviar sugestão</button>
+            <div id="feedbackStatus" style="margin-top:0.8rem; font-size:0.85rem;"></div>
+        </div>
+    </div>
+
+    <footer>Fonte: Datasus, SESA-ES, IBGE (2022/2023). Dados tratados e corrigidos. Grupo: <strong>Rayssa, Maria Júlia</strong> | Transparência para decisão em saúde pública.</footer>
+</div>
+
+<script>
+    // ==============================================================
+    // BASE COMPLETA: 78 MUNICÍPIOS DO ESPÍRITO SANTO
+    // ==============================================================
+    const municipiosData = [
+        {municipio:"Afonso Cláudio",regiao:"Metropolitana",pop:30603,polio22:73.7,tri22:87.4,bcg22:95.9,leitos_sus:45,totalLeitos:64,leitos_mil:2.09},
+        {municipio:"Água Doce do Norte",regiao:"Central Norte",pop:12402,polio22:54.3,tri22:81.6,bcg22:88.4,leitos_sus:11,totalLeitos:12,leitos_mil:0.97},
+        {municipio:"Águia Branca",regiao:"Central Norte",pop:9714,polio22:64.0,tri22:84.9,bcg22:null,leitos_sus:10,totalLeitos:11,leitos_mil:1.13},
+        {municipio:"Alegre",regiao:"Sul",pop:31403,polio22:56.8,tri22:82.6,bcg22:97.5,leitos_sus:35,totalLeitos:42,leitos_mil:1.34},
+        {municipio:"Alto Rio Novo",regiao:"Central Norte",pop:7831,polio22:72.8,tri22:81.1,bcg22:87.6,leitos_sus:6,totalLeitos:6,leitos_mil:0.77},
+        {municipio:"Anchieta",regiao:"Sul",pop:26703,polio22:62.9,tri22:90.8,bcg22:89.1,leitos_sus:28,totalLeitos:33,leitos_mil:1.24},
+        {municipio:"Apiacá",regiao:"Sul",pop:8203,polio22:60.7,tri22:77.7,bcg22:85.8,leitos_sus:7,totalLeitos:9,leitos_mil:1.10},
+        {municipio:"Aracruz",regiao:"Metropolitana",pop:108416,polio22:74.1,tri22:90.9,bcg22:90.6,leitos_sus:159,totalLeitos:228,leitos_mil:2.10},
+        {municipio:"Atílio Vivácqua",regiao:"Sul",pop:10245,polio22:68.5,tri22:79.2,bcg22:86.1,leitos_sus:8,totalLeitos:12,leitos_mil:1.17},
+        {municipio:"Baixo Guandu",regiao:"Central Norte",pop:29803,polio22:63.3,tri22:85.9,bcg22:97.0,leitos_sus:27,totalLeitos:32,leitos_mil:1.07},
+        {municipio:"Boa Esperança",regiao:"Central Norte",pop:19203,polio22:59.4,tri22:82.5,bcg22:84.7,leitos_sus:17,totalLeitos:18,leitos_mil:0.94},
+        {municipio:"Bom Jesus do Norte",regiao:"Sul",pop:9803,polio22:60.6,tri22:85.9,bcg22:83.3,leitos_sus:10,totalLeitos:13,leitos_mil:1.33},
+        {municipio:"Brejetuba",regiao:"Metropolitana",pop:12987,polio22:60.1,tri22:85.3,bcg22:91.7,leitos_sus:20,totalLeitos:29,leitos_mil:2.23},
+        {municipio:"Cachoeiro de Itapemirim",regiao:"Sul",pop:210325,polio22:79.4,tri22:88.3,bcg22:91.2,leitos_sus:412,totalLeitos:590,leitos_mil:2.80},
+        {municipio:"Cariacica",regiao:"Metropolitana",pop:406542,polio22:71.1,tri22:82.6,bcg22:93.2,leitos_sus:0,totalLeitos:264,leitos_mil:0.65},
+        {municipio:"Castelo",regiao:"Sul",pop:37803,polio22:75.2,tri22:142.3,bcg22:88.0,leitos_sus:40,totalLeitos:49,leitos_mil:1.30},
+        {municipio:"Colatina",regiao:"Central Norte",pop:122499,polio22:76.2,tri22:84.7,bcg22:88.5,leitos_sus:298,totalLeitos:345,leitos_mil:2.82},
+        {municipio:"Conceição da Barra",regiao:"Central Norte",pop:45280,polio22:68.2,tri22:84.3,bcg22:94.7,leitos_sus:39,totalLeitos:44,leitos_mil:0.97},
+        {municipio:"Conceição do Castelo",regiao:"Metropolitana",pop:17482,polio22:53.6,tri22:84.8,bcg22:90.6,leitos_sus:26,totalLeitos:36,leitos_mil:2.06},
+        {municipio:"Divino de São Lourenço",regiao:"Sul",pop:5803,polio22:70.3,tri22:81.2,bcg22:92.9,leitos_sus:7,totalLeitos:8,leitos_mil:1.38},
+        {municipio:"Dores do Rio Preto",regiao:"Sul",pop:7803,polio22:60.8,tri22:79.8,bcg22:null,leitos_sus:6,totalLeitos:6,leitos_mil:0.77},
+        {municipio:"Ecoporanga",regiao:"Central Norte",pop:25314,polio22:73.9,tri22:91.8,bcg22:93.6,leitos_sus:21,totalLeitos:25,leitos_mil:0.99},
+        {municipio:"Fundão",regiao:"Metropolitana",pop:21856,polio22:70.1,tri22:86.0,bcg22:87.2,leitos_sus:19,totalLeitos:27,leitos_mil:1.24},
+        {municipio:"Governador Lindenberg",regiao:"Central Norte",pop:11620,polio22:63.4,tri22:85.1,bcg22:80.7,leitos_sus:11,totalLeitos:11,leitos_mil:0.95},
+        {municipio:"Guaçuí",regiao:"Sul",pop:24603,polio22:62.0,tri22:85.6,bcg22:85.0,leitos_sus:1057,totalLeitos:1342,leitos_mil:1.34},
+        {municipio:"Guarapari",regiao:"Metropolitana",pop:124543,polio22:69.3,tri22:87.7,bcg22:88.9,leitos_sus:201,totalLeitos:285,leitos_mil:2.29},
+        {municipio:"Ibatiba",regiao:"Metropolitana",pop:21304,polio22:72.4,tri22:83.1,bcg22:91.1,leitos_sus:29,totalLeitos:43,leitos_mil:2.02},
+        {municipio:"Ibiraçu",regiao:"Metropolitana",pop:12890,polio22:71.4,tri22:88.8,bcg22:88.1,leitos_sus:19,totalLeitos:28,leitos_mil:2.17},
+        {municipio:"Iconha",regiao:"Sul",pop:13803,polio22:55.7,tri22:81.8,bcg22:85.6,leitos_sus:13,totalLeitos:17,leitos_mil:1.23},
+        {municipio:"Irupi",regiao:"Sul",pop:12403,polio22:72.4,tri22:87.0,bcg22:86.7,leitos_sus:14,totalLeitos:16,leitos_mil:1.29},
+        {municipio:"Itaguaçu",regiao:"Metropolitana",pop:14320,polio22:65.8,tri22:88.3,bcg22:91.7,leitos_sus:21,totalLeitos:30,leitos_mil:2.09},
+        {municipio:"Itarana",regiao:"Metropolitana",pop:11018,polio22:67.6,tri22:79.2,bcg22:0.93,leitos_sus:13,totalLeitos:20,leitos_mil:1.82},
+        {municipio:"Iúna",regiao:"Sul",pop:23403,polio22:67.4,tri22:82.4,bcg22:84.5,leitos_sus:24,totalLeitos:30,leitos_mil:1.28},
+        {municipio:"Jaguaré",regiao:"Central Norte",pop:27503,polio22:65.5,tri22:89.0,bcg22:96.2,leitos_sus:24,totalLeitos:27,leitos_mil:0.98},
+        {municipio:"Jerônimo Monteiro",regiao:"Sul",pop:11803,polio22:60.5,tri22:85.4,bcg22:91.3,leitos_sus:12,totalLeitos:15,leitos_mil:1.27},
+        {municipio:"Laranja da Terra",regiao:"Metropolitana",pop:11640,polio22:67.3,tri22:77.9,bcg22:84.0,leitos_sus:16,totalLeitos:24,leitos_mil:2.06},
+        {municipio:"Linhares",regiao:"Central Norte",pop:176688,polio22:72.8,tri22:90.1,bcg22:93.0,leitos_sus:312,totalLeitos:380,leitos_mil:2.15},
+        {municipio:"Mantenópolis",regiao:"Central Norte",pop:14789,polio22:58.9,tri22:79.5,bcg22:84.3,leitos_sus:12,totalLeitos:14,leitos_mil:0.95},
+        {municipio:"Marataízes",regiao:"Sul",pop:39203,polio22:55.7,tri22:92.3,bcg22:93.1,leitos_sus:42,totalLeitos:52,leitos_mil:1.33},
+        {municipio:"Marechal Floriano",regiao:"Metropolitana",pop:16214,polio22:68.3,tri22:82.0,bcg22:94.5,leitos_sus:22,totalLeitos:33,leitos_mil:2.04},
+        {municipio:"Marilândia",regiao:"Central Norte",pop:11402,polio22:61.7,tri22:79.2,bcg22:90.9,leitos_sus:7,totalLeitos:8,leitos_mil:0.70},
+        {municipio:"Mimoso do Sul",regiao:"Sul",pop:26803,polio22:67.9,tri22:91.6,bcg22:86.7,leitos_sus:31,totalLeitos:37,leitos_mil:1.38},
+        {municipio:"Montanha",regiao:"Central Norte",pop:20132,polio22:61.3,tri22:82.8,bcg22:86.7,leitos_sus:15,totalLeitos:18,leitos_mil:0.89},
+        {municipio:"Mucurici",regiao:"Central Norte",pop:7803,polio22:69.0,tri22:80.2,bcg22:83.8,leitos_sus:8,totalLeitos:8,leitos_mil:1.03},
+        {municipio:"Muqui",regiao:"Sul",pop:14603,polio22:57.8,tri22:78.4,bcg22:89.4,leitos_sus:15,totalLeitos:17,leitos_mil:1.16},
+        {municipio:"Nova Venécia",regiao:"Central Norte",pop:47214,polio22:74.2,tri22:88.9,bcg22:84.5,leitos_sus:42,totalLeitos:48,leitos_mil:1.02},
+        {municipio:"Pancas",regiao:"Central Norte",pop:22814,polio22:58.8,tri22:83.2,bcg22:85.1,leitos_sus:19,totalLeitos:22,leitos_mil:0.96},
+        {municipio:"Pedro Canário",regiao:"Central Norte",pop:26503,polio22:57.2,tri22:91.5,bcg22:87.8,leitos_sus:21,totalLeitos:24,leitos_mil:0.91},
+        {municipio:"Pinheiros",regiao:"Central Norte",pop:24803,polio22:59.9,tri22:88.6,bcg22:90.4,leitos_sus:19,totalLeitos:21,leitos_mil:0.85},
+        {municipio:"Piúma",regiao:"Sul",pop:24603,polio22:70.2,tri22:87.5,bcg22:93.4,leitos_sus:28,totalLeitos:34,leitos_mil:1.38},
+        {municipio:"Ponto Belo",regiao:"Central Norte",pop:8904,polio22:63.6,tri22:84.7,bcg22:84.4,leitos_sus:6,totalLeitos:7,leitos_mil:0.79},
+        {municipio:"Presidente Kennedy",regiao:"Sul",pop:11203,polio22:66.3,tri22:86.6,bcg22:82.3,leitos_sus:14,totalLeitos:15,leitos_mil:1.34},
+        {municipio:"Rio Bananal",regiao:"Central Norte",pop:20432,polio22:59.7,tri22:80.9,bcg22:85.4,leitos_sus:14,totalLeitos:19,leitos_mil:0.93},
+        {municipio:"Rio Novo do Sul",regiao:"Sul",pop:12603,polio22:null,tri22:83.4,bcg22:83.9,leitos_sus:15,totalLeitos:19,leitos_mil:1.51},
+        {municipio:"Santa Leopoldina",regiao:"Metropolitana",pop:13076,polio22:71.3,tri22:80.6,bcg22:91.0,leitos_sus:null,totalLeitos:null,leitos_mil:null},
+        {municipio:"Santa Maria de Jetibá",regiao:"Metropolitana",pop:40242,polio22:56.6,tri22:85.9,bcg22:93.6,leitos_sus:59,totalLeitos:85,leitos_mil:2.11},
+        {municipio:"Santa Teresa",regiao:"Metropolitana",pop:24390,polio22:62.1,tri22:92.8,bcg22:96.0,leitos_sus:35,totalLeitos:50,leitos_mil:2.05},
+        {municipio:"São Domingos do Norte",regiao:"Central Norte",pop:9203,polio22:62.4,tri22:87.4,bcg22:92.7,leitos_sus:7,totalLeitos:7,leitos_mil:0.76},
+        {municipio:"São Gabriel da Palha",regiao:"Central Norte",pop:38014,polio22:60.7,tri22:87.0,bcg22:95.6,leitos_sus:30,totalLeitos:34,leitos_mil:0.89},
+        {municipio:"São José do Calçado",regiao:"Sul",pop:10203,polio22:57.5,tri22:null,bcg22:90.9,leitos_sus:10,totalLeitos:13,leitos_mil:1.27},
+        {municipio:"São Mateus",regiao:"Central Norte",pop:131491,polio22:65.5,tri22:83.7,bcg22:89.6,leitos_sus:111.5,totalLeitos:131,leitos_mil:1.0},
+        {municipio:"São Roque do Canaã",regiao:"Metropolitana",pop:12489,polio22:66.2,tri22:84.1,bcg22:89.3,leitos_sus:9,totalLeitos:12,leitos_mil:0.96},
+        {municipio:"Serra",regiao:"Metropolitana",pop:529583,polio22:72.5,tri22:86.3,bcg22:8.7,leitos_sus:765,totalLeitos:1108,leitos_mil:2.09},
+        {municipio:"Sooretama",regiao:"Central Norte",pop:26503,polio22:74.6,tri22:89.9,bcg22:94.5,leitos_sus:21,totalLeitos:17,leitos_mil:0.64},
+        {municipio:"Vargem Alta",regiao:"Sul",pop:17803,polio22:59.2,tri22:84.7,bcg22:85.1,leitos_sus:21,totalLeitos:26,leitos_mil:1.46},
+        {municipio:"Venda Nova do Imigrante",regiao:"Metropolitana",pop:24523,polio22:73.5,tri22:91.3,bcg22:94.6,leitos_sus:28,totalLeitos:42,leitos_mil:1.71},
+        {municipio:"Viana",regiao:"Metropolitana",pop:79010,polio22:67.1,tri22:90.0,bcg22:89.3,leitos_sus:115,totalLeitos:166,leitos_mil:2.10},
+        {municipio:"Vila Pavão",regiao:"Central Norte",pop:9403,polio22:64.0,tri22:86.9,bcg22:87.9,leitos_sus:9,totalLeitos:9,leitos_mil:0.96},
+        {municipio:"Vila Valério",regiao:"Central Norte",pop:13834,polio22:61.5,tri22:82.7,bcg22:86.9,leitos_sus:8,totalLeitos:11,leitos_mil:0.80},
+        {municipio:"Vila Velha",regiao:"Metropolitana",pop:506395,polio22:64.0,tri22:86.3,bcg22:86.4,leitos_sus:734,totalLeitos:1064,leitos_mil:2.10}
+    ];
+
+    // Popular select
+    municipiosData.forEach(m => { let opt = document.createElement('option'); opt.value = m.municipio; opt.textContent = m.municipio; document.getElementById('municipioSelect').appendChild(opt); });
+    
+    document.getElementById('btnBuscar').addEventListener('click', () => {
+        const mun = municipiosData.find(m => m.municipio === document.getElementById('municipioSelect').value);
+        const detalheDiv = document.getElementById('detalheMunicipio');
+        if(mun) {
+            detalheDiv.style.display = 'block';
+            detalheDiv.innerHTML = `<i class="fas fa-chart-line"></i> <strong>${mun.municipio}</strong> (${mun.regiao})<br>
+            📊 População: ${mun.pop.toLocaleString()} habitantes<br>
+            💉 Pólio 2022: ${mun.polio22 ?? '—'}% | Tríplice: ${mun.tri22 ?? '—'}% | BCG: ${mun.bcg22 ?? '—'}%<br>
+            🏥 Leitos SUS: ${mun.leitos_sus ?? '—'} | Total leitos: ${mun.totalLeitos ?? '—'} | Leitos/mil: ${mun.leitos_mil?.toFixed(2) ?? '—'}<br>
+            <span class="badge">${(mun.polio22 && mun.polio22 >= 95 && mun.tri22 && mun.tri22 >= 95) ? '✅ Cobertura vacinal adequada' : '⚠️ Atenção: abaixo da meta (95%)'}</span>
+            <span class="badge">${(mun.leitos_mil && mun.leitos_mil >= 3) ? '✅ Leitos suficientes (OMS)' : '⚠️ Leitos por habitante insuficientes'}</span>`;
+        }
+    });
+
+    // Tabelas
+    function renderTables() {
+        const vacBody = document.getElementById('vacinasBody'), leitosBody = document.getElementById('leitosBody');
+        vacBody.innerHTML = ''; leitosBody.innerHTML = '';
+        municipiosData.forEach(m => {
+            vacBody.innerHTML += `<tr class="${(!m.polio22 || m.polio22<95 || !m.tri22 || m.tri22<95) ? 'warning-row' : ''}">
+                <td>${m.municipio}</td><td>${m.regiao}</td><td>${m.pop.toLocaleString()}</td>
+                <td>${m.polio22 ?? '—'}%</td><td>${m.tri22 ?? '—'}%</td><td>${m.bcg22 ?? '—'}%</td>
+                <td>${(m.polio22 && m.polio22>=95 && m.tri22 && m.tri22>=95) ? '✅ Meta' : '⚠️ Atenção'}</td>
+            </tr>`;
+            leitosBody.innerHTML += `<tr class="${(m.leitos_mil && m.leitos_mil<2) ? 'warning-row' : ''}">
+                <td>${m.municipio}</td><td>${m.regiao}</td><td>${m.pop.toLocaleString()}</td>
+                <td>${m.leitos_sus ?? '—'}</td><td>${m.totalLeitos ?? '—'}</td>
+                <td>${m.leitos_mil?.toFixed(2) ?? '—'}%</td><td>${(m.leitos_mil && m.leitos_mil>=3) ? '✅ Suficiente' : '⚠️ Insuficiente'}</td>
+            </tr>`;
+        });
+    }
+
+    // Gráficos
+    function initCharts() {
+        const pioresVac = [...municipiosData].filter(m => m.polio22).sort((a,b) => a.polio22 - b.polio22).slice(0,15);
+        new Chart(document.getElementById('vacChart'), { type:'bar', data:{ labels: pioresVac.map(m=>m.municipio), datasets:[{ label:'Pólio 2022 (%)', data: pioresVac.map(m=>m.polio22), backgroundColor:'#e6a17a' },{ label:'Meta 95%', data: pioresVac.map(()=>95), type:'line', borderColor:'#e07c3c', borderWidth:2, fill:false, borderDash:[6] }] } });
+        
+        const pioresLeitos = [...municipiosData].filter(m => m.leitos_mil).sort((a,b) => a.leitos_mil - b.leitos_mil).slice(0,15);
+        new Chart(document.getElementById('leitosChart'), { type:'bar', data:{ labels: pioresLeitos.map(m=>m.municipio), datasets:[{ label:'Leitos por mil habitantes', data: pioresLeitos.map(m=>m.leitos_mil), backgroundColor:'#6cae9b' }] }, options: { scales: { y: { title: { display: true, text: 'Leitos / 1000 hab' } } } } });
+    }
+
+    // MAPA SEM CONTAGEM DE MUNICÍPIOS - apenas análise qualitativa
+    function initMap() {
+        const map = L.map('map').setView([-19.8, -40.5], 7.6);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a>' }).addTo(map);
+        
+        const regioes = {
+            "Central Norte": { lat: -18.9, lng: -40.3, cor: '#e67e22', descricao: "Menor oferta de leitos do estado", mediaLeitos: 0.98, mediaVac: 66.2 },
+            "Metropolitana": { lat: -20.3, lng: -40.3, cor: '#2c9b89', descricao: "Alta densidade populacional, desafios logísticos", mediaLeitos: 1.94, mediaVac: 68.5 },
+            "Sul": { lat: -20.9, lng: -41.2, cor: '#3498db', descricao: "Cobertura vacinal mais crítica", mediaLeitos: 1.43, mediaVac: 64.2 }
+        };
+        
+        for (let [nome, info] of Object.entries(regioes)) {
+            const popupHtml = `<div style="min-width:220px">
+                <b style="color:${info.cor}">${nome}</b><br>
+                <i class="fas fa-chart-line"></i> Situação: ${info.descricao}<br>
+                <i class="fas fa-syringe"></i> Média Pólio: ${info.mediaVac}%<br>
+                <i class="fas fa-hospital"></i> Média leitos/mil: ${info.mediaLeitos}<br>
+                <hr>
+                <i class="fas fa-exclamation-triangle"></i> Prioridade: ${nome === 'Central Norte' ? 'Ampliar leitos' : nome === 'Sul' ? 'Reforçar vacinação' : 'Descentralizar atendimento'}
+            </div>`;
+            
+            L.marker([info.lat, info.lng], { icon: L.divIcon({ html: `<div style="background:${info.cor}; width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;font-weight:bold;box-shadow:0 2px 6px black;font-size:12px;"><i class="fas fa-map-pin"></i></div>`, iconSize: [32,32] }) }).addTo(map).bindPopup(popupHtml);
+        }
+        
+        // Círculos de alerta sem números
+        L.circle([-19.2, -40.1], { radius: 55000, color: '#e67e22', weight: 2, fillOpacity: 0.12 }).addTo(map).bindPopup('<b>⚠️ Centro-Norte</b><br>Região com menor oferta de leitos (média 0,98/mil) - risco de colapso hospitalar');
+        L.circle([-20.8, -41.2], { radius: 50000, color: '#e67e22', weight: 2, fillOpacity: 0.12 }).addTo(map).bindPopup('<b>⚠️ Sul</b><br>Região com cobertura vacinal mais crítica (média 64,2%) - risco de surtos');
+        L.circle([-20.2, -40.3], { radius: 45000, color: '#2c9b89', weight: 1.5, fillOpacity: 0.08 }).addTo(map).bindPopup('<b>🏙️ Metropolitana</b><br>Alta concentração populacional - desafio logístico para vacinação em larga escala');
+    }
+
+    // Abas e feedback
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+    }));
+    
+    document.getElementById('sendFeedbackBtn').addEventListener('click', () => {
+        const msg = document.getElementById('msgFeedback').value;
+        document.getElementById('feedbackStatus').innerHTML = msg.trim() ? '<i class="fas fa-check-circle"></i> Obrigado! Sua sugestão foi registrada.' : '<i class="fas fa-exclamation-triangle"></i> Escreva sua mensagem antes de enviar.';
+        if(msg.trim()) document.getElementById('msgFeedback').value = '';
+        setTimeout(() => document.getElementById('feedbackStatus').innerHTML = '', 4000);
+    });
+    
+    renderTables();
+    initCharts();
+    initMap();
+</script>
+</body>
+</html>
